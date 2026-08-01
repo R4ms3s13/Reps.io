@@ -1,14 +1,14 @@
 # Reps.io — User Service
 
-Microservicio NestJS dedicado a usuarios y autenticación. Es el **único servicio con acceso a PostgreSQL**. Arquitectura **hexagonal (ports & adapters)**.
+NestJS microservice dedicated to users and authentication. It's the **only service with access to PostgreSQL**. **Hexagonal (ports & adapters)** architecture.
 
-## Responsabilidades
+## Responsibilities
 
-1. Registro de usuarios (hash de contraseña con bcrypt).
-2. Login y emisión de JWT.
-3. Lectura y actualización del perfil del usuario autenticado.
+1. User registration (password hashing with bcrypt).
+2. Login and JWT issuance.
+3. Reading and updating the authenticated user's profile.
 
-## Variables de entorno
+## Environment variables
 
 ```
 PORT=3001
@@ -23,55 +23,55 @@ REDIS_URL=redis://localhost:6379
 CORS_ORIGIN=http://localhost:4200
 ```
 
-> `synchronize: true` (TypeORM) está habilitado solo para desarrollo — agregar columnas nuevas a la entidad las aplica automáticamente al arrancar. Usar migraciones antes de producción.
-> `CORS_ORIGIN` acepta varios orígenes separados por coma.
+> `synchronize: true` (TypeORM) is enabled for development only — adding new columns to the entity applies them automatically on startup. Use migrations before production.
+> `CORS_ORIGIN` accepts multiple comma-separated origins.
 
-## Comandos
+## Commands
 
 ```bash
-npm run start:dev   # modo watch
+npm run start:dev   # watch mode
 npm run build
 npm run test
 npm run lint
 ```
 
-## Endpoints HTTP
+## HTTP endpoints
 
-| Método | Ruta             | Auth | Descripción                                    |
+| Method | Route            | Auth | Description                                    |
 |--------|------------------|------|-------------------------------------------------|
-| POST   | `/auth/register` | —    | Crea usuario, devuelve `{ user, accessToken }`  |
-| POST   | `/auth/login`    | —    | Valida credenciales, devuelve `{ user, accessToken }` |
-| GET    | `/users/profile` | JWT  | Perfil del usuario autenticado                  |
-| PATCH  | `/users/profile` | JWT  | Actualiza campos del perfil (todos opcionales)  |
-| GET    | `/users/:id`     | JWT  | Devuelve el perfil del usuario del token (ver nota) |
+| POST   | `/auth/register` | —    | Creates a user, returns `{ user, accessToken }`  |
+| POST   | `/auth/login`    | —    | Validates credentials, returns `{ user, accessToken }` |
+| GET    | `/users/profile` | JWT  | Authenticated user's profile                    |
+| PATCH  | `/users/profile` | JWT  | Updates profile fields (all optional)            |
+| GET    | `/users/:id`     | JWT  | Returns the profile of the token's user (see note) |
 
-> **Nota:** `GET /users/:id` ignora el `:id` de la URL y siempre devuelve el perfil del usuario autenticado — no expone perfiles ajenos. Si se necesita lookup de otros usuarios (p. ej. para el leaderboard), no reusar esta ruta: crear un endpoint interno de servicio-a-servicio con su propio mecanismo de auth.
+> **Note:** `GET /users/:id` ignores the URL's `:id` and always returns the authenticated user's own profile — it doesn't expose other users' profiles. If looking up other users is needed (e.g. for the leaderboard), don't reuse this route: create an internal service-to-service endpoint with its own auth mechanism.
 
-## Seguridad y resiliencia
+## Security and resilience
 
-- **`helmet`** en `main.ts` — agrega cabeceras de seguridad HTTP y elimina `X-Powered-By`.
-- **Rate limiting** (`@nestjs/throttler`) — 100 req/min por IP por defecto; `POST /auth/login` y `POST /auth/register` tienen un límite más estricto (5 req/min) contra fuerza bruta.
-- **CORS configurable** vía `CORS_ORIGIN` — ya no hardcodeado en el código.
+- **`helmet`** in `main.ts` — adds HTTP security headers and strips `X-Powered-By`.
+- **Rate limiting** (`@nestjs/throttler`) — 100 req/min per IP by default; `POST /auth/login` and `POST /auth/register` have a stricter limit (5 req/min) against brute force.
+- **Configurable CORS** via `CORS_ORIGIN` — no longer hardcoded.
 
 ## Cache (Redis)
 
-`GetProfileUseCase` cachea el perfil (`profile:<userId>`, TTL 5 min) porque se lee en cada navegación del frontend (avatar, drawer) pero cambia con poca frecuencia. `UpdateProfileUseCase` invalida la clave en cada escritura — nunca la sobreescribe directamente, así `GetProfileUseCase` siempre repuebla desde Postgres con datos frescos tras un cambio.
+`GetProfileUseCase` caches the profile (`profile:<userId>`, 5 min TTL) because it's read on every frontend navigation (avatar, drawer) but changes infrequently. `UpdateProfileUseCase` invalidates the key on every write — it never overwrites it directly, so `GetProfileUseCase` always repopulates from Postgres with fresh data after a change.
 
-Redis es infraestructura **compartida** con `workout-service` (mismo patrón que ya usan con RabbitMQ) — cada servicio prefija sus claves (`user-service:profile:...`) para no chocar entre sí. Redis nunca es la fuente de verdad: si se cae o se vacía, todo sigue funcionando leyendo directo de Postgres, solo un poco más lento.
+Redis is **shared** infrastructure with `workout-service` (same pattern already used with RabbitMQ) — each service prefixes its keys (`user-service:profile:...`) so they don't collide. Redis is never the source of truth: if it goes down or is flushed, everything keeps working by reading straight from Postgres, just a bit slower.
 
-**Puerto:** `domain/ports/cache.port.ts` (`CacheStorePort`, token `CACHE_STORE`) — implementado por `infrastructure/cache/redis-cache.store.ts`.
+**Port:** `domain/ports/cache.port.ts` (`CacheStorePort`, token `CACHE_STORE`) — implemented by `infrastructure/cache/redis-cache.store.ts`.
 
-## Arquitectura hexagonal
+## Hexagonal architecture
 
 ```
 src/
 ├── main.ts
 ├── app.module.ts
-├── user.module.ts                          # Wiring: conecta cada puerto con su adaptador
+├── user.module.ts                          # Wiring: connects each port to its adapter
 ├── domain/
-│   ├── user.ts                              # Entidad de dominio (clase plana, sin decoradores)
+│   ├── user.ts                              # Domain entity (plain class, no decorators)
 │   └── ports/
-│       ├── user-repository.port.ts          # USER_REPOSITORY (token DI)
+│       ├── user-repository.port.ts          # USER_REPOSITORY (DI token)
 │       ├── password-hasher.port.ts          # PASSWORD_HASHER
 │       ├── token-issuer.port.ts             # TOKEN_ISSUER
 │       └── cache.port.ts                    # CACHE_STORE
@@ -83,27 +83,27 @@ src/
 │   └── update-profile.use-case.ts
 └── infrastructure/
     ├── persistence/
-    │   ├── user.orm-entity.ts               # @Entity de TypeORM (tabla 'users')
-    │   └── typeorm-user.repository.ts        # Implementa UserRepositoryPort
+    │   ├── user.orm-entity.ts               # TypeORM @Entity (table 'users')
+    │   └── typeorm-user.repository.ts        # Implements UserRepositoryPort
     ├── security/
-    │   ├── bcrypt-password-hasher.ts         # Implementa PasswordHasherPort
-    │   ├── jwt-token-issuer.ts               # Implementa TokenIssuerPort
+    │   ├── bcrypt-password-hasher.ts         # Implements PasswordHasherPort
+    │   ├── jwt-token-issuer.ts               # Implements TokenIssuerPort
     │   └── jwt.strategy.ts                   # Passport strategy (Bearer)
     ├── cache/
-    │   └── redis-cache.store.ts              # Implementa CacheStorePort (ioredis)
+    │   └── redis-cache.store.ts              # Implements CacheStorePort (ioredis)
     └── http/
-        └── auth.controller.ts                # Único controller — llama a los casos de uso
+        └── auth.controller.ts                # Single controller — calls the use cases
 ```
 
-**Regla:** `domain/` y `application/` nunca importan TypeORM, bcrypt ni `@nestjs/jwt` directamente — solo las interfaces de `domain/ports/`. Toda dependencia externa vive en `infrastructure/` y se conecta vía inyección de dependencias en `user.module.ts`.
+**Rule:** `domain/` and `application/` never import TypeORM, bcrypt, or `@nestjs/jwt` directly — only the interfaces from `domain/ports/`. Every external dependency lives in `infrastructure/` and is wired via dependency injection in `user.module.ts`.
 
-## Entidad User (PostgreSQL, tabla `users`)
+## User entity (PostgreSQL, `users` table)
 
-| Columna            | Tipo      | Notas                          |
+| Column             | Type      | Notes                          |
 |--------------------|-----------|--------------------------------|
-| `id`               | uuid (PK) | Generado automáticamente        |
-| `email`            | string    | Único                           |
-| `username`         | string    | Único                           |
+| `id`               | uuid (PK) | Auto-generated                  |
+| `email`            | string    | Unique                          |
+| `username`         | string    | Unique                          |
 | `passwordHash`     | string    | bcrypt, 10 rounds               |
 | `displayName`      | string    | Nullable                        |
 | `firstName`        | string    | Nullable                        |
@@ -118,10 +118,10 @@ src/
 | `createdAt`        | timestamp | Auto                            |
 | `updatedAt`        | timestamp | Auto                            |
 
-## Flujo de autenticación
+## Authentication flow
 
 ```
-Cliente                            user-service
+Client                              user-service
   │                                     │
   │  POST /auth/login                    │
   │  { email, password }                 │
@@ -134,8 +134,8 @@ Cliente                            user-service
   │  PATCH /users/profile                │
   │  Authorization: Bearer <token>       │
   │ ────────────────────────────────────▶│  JwtStrategy.validate() → UpdateProfileUseCase
-  │  { ...user actualizado }             │
+  │  { ...updated user }                 │
   │ ◀──────────────────────────────────  │
 ```
 
-`JWT_SECRET` es compartido con `workout-service`, que valida (pero nunca emite) estos mismos tokens.
+`JWT_SECRET` is shared with `workout-service`, which validates (but never issues) these same tokens.

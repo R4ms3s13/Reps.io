@@ -1,48 +1,48 @@
 # Reps.io — Analytics Worker
 
-Servicio Python **permanentemente stateless** — no tiene base de datos propia; toda la información que necesita llega en el payload del mensaje. Arquitectura **hexagonal (ports & adapters)**. Expone únicamente un healthcheck en Flask (puerto 5000); el trabajo real ocurre en un hilo consumidor de RabbitMQ.
+Permanently **stateless** Python service — it has no database of its own; all the information it needs arrives in the message payload. **Hexagonal (ports & adapters)** architecture. Only exposes a Flask healthcheck (port 5000); the real work happens in a RabbitMQ consumer thread.
 
-## Responsabilidades
+## Responsibilities
 
-1. Consumir `workout_created_queue`.
-2. Ejecutar todos los cálculos de análisis en memoria (dominio puro, sin dependencias externas).
-3. Generar un coaching tip (10% de las veces vía Gemini, 90% de un pool predefinido).
-4. Publicar el resultado en `analytics_completed_queue`.
+1. Consume `workout_created_queue`.
+2. Run all analytics calculations in memory (pure domain logic, no external dependencies).
+3. Generate a coaching tip (10% of the time via Gemini, 90% from a predefined pool).
+4. Publish the result to `analytics_completed_queue`.
 
-## Variables de entorno
+## Environment variables
 
 ```
 RABBITMQ_URL=amqp://guest:guest@localhost:5672
-GOOGLE_API_KEY=tu_api_key_de_gemini   # opcional — sin ella, todos los tips salen del pool predefinido
+GOOGLE_API_KEY=your_gemini_api_key   # optional — without it, all tips come from the predefined pool
 ```
 
-## Comandos
+## Commands
 
 ```bash
 pip install -r requirements.txt
 python app.py
 ```
 
-## Arquitectura hexagonal
+## Hexagonal architecture
 
 ```
 analytics-worker/
-├── app.py                                    # Entry point: Flask (healthcheck) + hilo consumer
-├── domain/                                    # Lógica de negocio pura — sin imports externos
-│   ├── calculator.py                          # 1RM, volumen, Wilks, milestones
-│   ├── analyzer.py                            # Plateau, riesgo de lesión, push/pull ratio
-│   └── recommender.py                         # Progresión doble por ejercicio
+├── app.py                                    # Entry point: Flask (healthcheck) + consumer thread
+├── domain/                                    # Pure business logic — no external imports
+│   ├── calculator.py                          # 1RM, volume, Wilks, milestones
+│   ├── analyzer.py                            # Plateau, injury risk, push/pull ratio
+│   └── recommender.py                         # Double progression per exercise
 ├── application/
-│   ├── ports.py                               # CoachingTipProvider (puerto abstracto, ABC)
-│   └── analytics_service.py                   # process_workout() — el caso de uso, orquesta domain/
+│   ├── ports.py                               # CoachingTipProvider (abstract port, ABC)
+│   └── analytics_service.py                   # process_workout() — the use case, orchestrates domain/
 └── infrastructure/
     ├── ai/
-    │   └── gemini_coach.py                    # Implementa CoachingTipProvider vía Gemini
+    │   └── gemini_coach.py                    # Implements CoachingTipProvider via Gemini
     └── messaging/
-        └── consumer.py                        # Adaptador RabbitMQ (pika) — instancia el adaptador de IA
+        └── consumer.py                        # RabbitMQ adapter (pika) — instantiates the AI adapter
 ```
 
-**Regla:** `domain/` no importa nada de `infrastructure/` ni de librerías externas de IA/mensajería — son funciones puras testeables sin mocks. `application/analytics_service.py` recibe el `CoachingTipProvider` como parámetro (inyección manual), nunca importa `gemini_coach.py` directamente.
+**Rule:** `domain/` imports nothing from `infrastructure/` or from external AI/messaging libraries — they are pure functions, testable without mocks. `application/analytics_service.py` receives the `CoachingTipProvider` as a parameter (manual injection), never imports `gemini_coach.py` directly.
 
 ## Healthcheck
 
@@ -50,50 +50,50 @@ analytics-worker/
 GET /health  →  { "status": "ok" }
 ```
 
-Flask corre en el hilo principal; el consumer de pika corre en un hilo daemon. Un solo proceso — **no usar gunicorn** con múltiples workers, rompería el consumer al duplicarlo.
+Flask runs on the main thread; the pika consumer runs on a daemon thread. Single process — **don't use gunicorn** with multiple workers, it would break the consumer by duplicating it.
 
-## Análisis implementados (`domain/`)
+## Implemented analytics (`domain/`)
 
-### 1RM estimado — Epley (por ejercicio)
+### Estimated 1RM — Epley (per exercise)
 ```
 1RM = weight × (1 + reps / 30)
 ```
-Se toma el mejor set por ejercicio de la sesión actual.
+The best set per exercise from the current session is used.
 
-### Cambio de volumen semanal
+### Weekly volume change
 ```
-volumen = Σ (sets × reps × weight)
-cambio% = (volumen_actual − avg_últimas_4) / avg_últimas_4 × 100
+volume = Σ (sets × reps × weight)
+change% = (current_volume − avg_last_4) / avg_last_4 × 100
 ```
 
 ### Wilks Score
-Normaliza fuerza relativa al peso corporal. Solo se calcula si el entrenamiento incluye Sentadilla, Press de Banca y Peso Muerto (total SBD, detectado por keywords). Retorna `null` en caso contrario.
+Normalizes relative strength to body weight. Only calculated if the workout includes Squat, Bench Press and Deadlift (total SBD, detected by keywords). Returns `null` otherwise.
 
 ### Plateau detection
-Si el 1RM de un ejercicio no supera ninguno de los últimos 3 registros históricos → plateau. Requiere mínimo 3 sesiones previas de ese ejercicio.
+If an exercise's 1RM doesn't beat any of the last 3 historical records → plateau. Requires at least 3 previous sessions of that exercise.
 
-### Riesgo de lesión (regla del 10%)
-Si el volumen de la sesión supera en más del 10% el promedio de las últimas 4 sesiones → `injuryRiskFlag: true`.
+### Injury risk (10% rule)
+If the session's volume exceeds the average of the last 4 sessions by more than 10% → `injuryRiskFlag: true`.
 
 ### Push/Pull ratio
-Ratio de volumen empuje vs. tracción en la sesión actual + últimas 3.
-- `1.0` = equilibrado · `> 1.5` = dominancia de empuje · `< 0.67` = dominancia de tracción · `null` = datos insuficientes.
+Push vs. pull volume ratio in the current session + last 3.
+- `1.0` = balanced · `> 1.5` = push-dominant · `< 0.67` = pull-dominant · `null` = insufficient data.
 
-### Progresión doble (por ejercicio)
-- `reps < 8` → +1 rep, mismo peso.
-- `reps = 8` → sube peso (+2.5 kg tren superior / +5 kg tren inferior) y resetea a 5 reps.
+### Double progression (per exercise)
+- `reps < 8` → +1 rep, same weight.
+- `reps = 8` → increases weight (+2.5 kg upper body / +5 kg lower body) and resets to 5 reps.
 
 ### Coaching tip (`application/ports.py` + `infrastructure/ai/gemini_coach.py`)
-Solo **10%** de las veces se llama realmente a Gemini (`_AI_TIP_PROBABILITY = 0.1`) — el resto sale de un pool estático en español. Cualquier fallo o timeout de Gemini también cae al pool, así que `coachingTip` nunca llega vacío. La llamada a Gemini está acotada a 15s con un `ThreadPoolExecutor` porque el SDK de Google no respeta de forma confiable su propio parámetro `timeout` en el reintento interno de gRPC — sin este límite duro, una conexión rota podría colgar indefinidamente el consumidor (single-threaded) de RabbitMQ.
+Only **10%** of the time is Gemini actually called (`_AI_TIP_PROBABILITY = 0.1`) — the rest comes from a static pool. Any Gemini failure or timeout also falls back to the pool, so `coachingTip` is never empty. The Gemini call is bounded to 15s with a `ThreadPoolExecutor` because Google's SDK doesn't reliably honor its own `timeout` parameter in gRPC's internal retry — without this hard limit, a broken connection could hang the (single-threaded) RabbitMQ consumer indefinitely.
 
-## Mensajes
+## Messages
 
-### Entrada — `workout_created_queue`
+### Input — `workout_created_queue`
 
 ```json
 {
   "workoutId": "6884f1a2c3...",
-  "userId": "uuid-de-postgres",
+  "userId": "uuid-from-postgres",
   "date": "2026-07-23",
   "bodyWeight": 82.5,
   "gender": "M",
@@ -111,14 +111,14 @@ Solo **10%** de las veces se llama realmente a Gemini (`_AI_TIP_PROBABILITY = 0.
 }
 ```
 
-> `recentWorkouts` lo adjunta `workout-service` antes de publicar — las últimas 8 sesiones del usuario con su 1RM histórico. Así este worker calcula tendencias sin necesitar base de datos.
+> `recentWorkouts` is attached by `workout-service` before publishing — the user's last 8 sessions with their historical 1RM. This lets this worker calculate trends without needing a database.
 
-### Salida — `analytics_completed_queue`
+### Output — `analytics_completed_queue`
 
 ```json
 {
   "workoutId": "6884f1a2c3...",
-  "userId": "uuid-de-postgres",
+  "userId": "uuid-from-postgres",
   "estimatedOneRepMax":         { "Squat": 166.7, "Deadlift": 183.6 },
   "weeklyVolumeChange":         12.5,
   "wilksScore":                 312.4,
@@ -126,13 +126,13 @@ Solo **10%** de las veces se llama realmente a Gemini (`_AI_TIP_PROBABILITY = 0.
   "injuryRiskFlag":             false,
   "pushPullRatio":              1.2,
   "progressionRecommendations": { "Squat": "4×6 @ 140 kg  (+1 rep)", "Deadlift": "3×4 @ 160 kg  (+1 rep)" },
-  "achievedMilestones":         ["New Deadlift PR: 183.6 kg (anterior: 178.0 kg)"],
-  "coachingTip":                "Excelente sesión, tu Peso Muerto está en racha..."
+  "achievedMilestones":         ["New Deadlift PR: 183.6 kg (previous: 178.0 kg)"],
+  "coachingTip":                "Great session, your Deadlift is on a streak..."
 }
 ```
 
-> `workoutId` se devuelve intacto — `workout-service` lo usa para el `findByIdAndUpdate` en MongoDB.
+> `workoutId` is returned unchanged — `workout-service` uses it for the `findByIdAndUpdate` in MongoDB.
 
-## Regla fundamental
+## Fundamental rule
 
-Este worker **nunca** debe conectarse a MongoDB ni a PostgreSQL. Si en algún punto parece necesitarlo, es señal de que falta un dato en el payload del evento, no de que deba romperse el aislamiento de datos.
+This worker **never** connects to MongoDB or PostgreSQL. If at some point it seems to need to, that's a sign that a field is missing from the event payload, not that data isolation should be broken.

@@ -1,15 +1,15 @@
 # Reps.io — Workout Service
 
-Microservicio NestJS híbrido (HTTP + consumidor RabbitMQ). Es el **único servicio con acceso a MongoDB**. Arquitectura **hexagonal (ports & adapters)**.
+Hybrid NestJS microservice (HTTP + RabbitMQ consumer). It's the **only service with access to MongoDB**. **Hexagonal (ports & adapters)** architecture.
 
-## Responsabilidades
+## Responsibilities
 
-1. Recibir y validar entrenamientos del frontend, verificando que el usuario autenticado solo toque sus propios datos.
-2. Persistir en MongoDB y publicar `workout_created` para que `analytics-worker` lo procese.
-3. Exponer el catálogo de ejercicios (semillado automáticamente al arrancar si está vacío).
-4. Consumir `analytics_completed` y guardar el resultado de vuelta en el documento del workout.
+1. Receive and validate workouts from the frontend, verifying the authenticated user only touches their own data.
+2. Persist to MongoDB and publish `workout_created` for `analytics-worker` to process.
+3. Expose the exercise catalog (auto-seeded on startup if empty).
+4. Consume `analytics_completed` and save the result back into the workout document.
 
-## Variables de entorno
+## Environment variables
 
 ```
 PORT=3000
@@ -20,9 +20,9 @@ REDIS_URL=redis://localhost:6379
 CORS_ORIGIN=http://localhost:4200
 ```
 
-> `JWT_SECRET` debe ser **idéntico** al de `user-service` — este servicio valida tokens, no los emite. `CORS_ORIGIN` acepta varios orígenes separados por coma.
+> `JWT_SECRET` must be **identical** to `user-service`'s — this service validates tokens, it doesn't issue them. `CORS_ORIGIN` accepts multiple comma-separated origins.
 
-## Comandos
+## Commands
 
 ```bash
 npm run start:dev
@@ -31,23 +31,23 @@ npm run test
 npm run lint
 ```
 
-## Endpoints HTTP (todos requieren JWT)
+## HTTP endpoints (all require JWT)
 
-| Método | Ruta                | Descripción                                              |
+| Method | Route               | Description                                              |
 |--------|---------------------|------------------------------------------------------------|
-| POST   | `/workouts`         | Guarda un entrenamiento (`403` si `userId` del body ≠ del token) |
-| GET    | `/workouts/:userId` | Historial del usuario (`403` si `:userId` ≠ el del token) |
-| GET    | `/exercises?group=` | Catálogo de ejercicios, opcionalmente filtrado por grupo muscular |
+| POST   | `/workouts`         | Saves a workout (`403` if the body's `userId` ≠ the token's) |
+| GET    | `/workouts/:userId` | User's history (`403` if `:userId` ≠ the token's) |
+| GET    | `/exercises?group=` | Exercise catalog, optionally filtered by muscle group |
 
-## Arquitectura hexagonal
+## Hexagonal architecture
 
 ```
 src/
-├── main.ts                                    # App híbrida: HTTP + microservicio RMQ
+├── main.ts                                    # Hybrid app: HTTP + RMQ microservice
 ├── app.module.ts
-├── workout.module.ts                          # Wiring: puertos → adaptadores
+├── workout.module.ts                          # Wiring: ports → adapters
 ├── domain/
-│   ├── workout.ts                              # Workout, WorkoutSet, WorkoutAnalytics (planos)
+│   ├── workout.ts                              # Workout, WorkoutSet, WorkoutAnalytics (plain)
 │   ├── exercise.ts
 │   └── ports/
 │       ├── workout-repository.port.ts          # WORKOUT_REPOSITORY
@@ -56,33 +56,33 @@ src/
 │       └── cache.port.ts                       # CACHE_STORE
 ├── application/
 │   ├── dto/
-│   ├── create-workout.use-case.ts              # Guarda + publica evento con contexto reciente
+│   ├── create-workout.use-case.ts              # Saves + publishes event with recent context
 │   ├── get-user-workouts.use-case.ts
 │   ├── list-exercises.use-case.ts
-│   └── apply-analytics-result.use-case.ts      # Usado por el consumer de RabbitMQ
+│   └── apply-analytics-result.use-case.ts      # Used by the RabbitMQ consumer
 └── infrastructure/
     ├── persistence/
     │   ├── workout.schema.ts / exercise.schema.ts   # Mongoose
     │   ├── mongoose-workout.repository.ts
     │   ├── mongoose-exercise.repository.ts
-    │   └── exercise-seeder.ts                       # Semilla el catálogo al arrancar
+    │   └── exercise-seeder.ts                       # Seeds the catalog on startup
     ├── messaging/
-    │   ├── rabbitmq-workout-event-publisher.ts      # Implementa WorkoutEventPublisherPort
+    │   ├── rabbitmq-workout-event-publisher.ts      # Implements WorkoutEventPublisherPort
     │   └── analytics-result.consumer.ts             # @EventPattern('analytics_completed')
     ├── security/
-    │   └── jwt.strategy.ts                          # Solo valida — no emite tokens
+    │   └── jwt.strategy.ts                          # Validates only — never issues tokens
     ├── cache/
-    │   └── redis-cache.store.ts                     # Implementa CacheStorePort (ioredis)
+    │   └── redis-cache.store.ts                     # Implements CacheStorePort (ioredis)
     └── http/
-        ├── workouts.controller.ts                   # Incluye el chequeo de ownership
+        ├── workouts.controller.ts                   # Includes the ownership check
         └── exercises.controller.ts
 ```
 
-**Nota de contrato API:** el dominio usa `id`, pero la respuesta HTTP mapea a `_id` (estilo Mongo) en la capa de controllers, para no romper al frontend. Ver `toResponse()` en `workouts.controller.ts` / `exercises.controller.ts`.
+**API contract note:** the domain uses `id`, but the HTTP response maps it to `_id` (Mongo-style) at the controller layer, so the frontend isn't broken. See `toResponse()` in `workouts.controller.ts` / `exercises.controller.ts`.
 
-## Arquitectura híbrida (HTTP + RabbitMQ)
+## Hybrid architecture (HTTP + RabbitMQ)
 
-`main.ts` crea una sola app NestJS que sirve HTTP **y** consume mensajes simultáneamente:
+`main.ts` creates a single NestJS app that serves HTTP **and** consumes messages simultaneously:
 
 ```typescript
 await app.connectMicroservice({
@@ -93,14 +93,14 @@ await app.startAllMicroservices();
 await app.listen(3000);
 ```
 
-El publisher (`workouts_created_queue`) se registra por separado en `workout.module.ts` vía `ClientsModule.registerAsync`, inyectado en `RabbitMqWorkoutEventPublisher` bajo el token `RABBITMQ_CLIENT`.
+The publisher (`workouts_created_queue`) is registered separately in `workout.module.ts` via `ClientsModule.registerAsync`, injected into `RabbitMqWorkoutEventPublisher` under the `RABBITMQ_CLIENT` token.
 
-## Payload publicado — `workout_created`
+## Published payload — `workout_created`
 
 ```json
 {
   "workoutId": "6884f1a2c3...",
-  "userId": "uuid-de-postgres",
+  "userId": "uuid-from-postgres",
   "date": "2026-07-23",
   "bodyWeight": 82.5,
   "workout": [{ "exercise": "Squat", "sets": 4, "reps": 5, "weight": 140 }],
@@ -110,14 +110,14 @@ El publisher (`workouts_created_queue`) se registra por separado en `workout.mod
 }
 ```
 
-`recentWorkouts` son las últimas 8 sesiones del usuario (proyección liviana), para que `analytics-worker` calcule tendencias sin necesitar base de datos propia.
+`recentWorkouts` is the user's last 8 sessions (a lightweight projection), so `analytics-worker` can calculate trends without needing its own database.
 
-## Payload consumido — `analytics_completed`
+## Consumed payload — `analytics_completed`
 
 ```json
 {
   "workoutId": "6884f1a2c3...",
-  "userId": "uuid-de-postgres",
+  "userId": "uuid-from-postgres",
   "estimatedOneRepMax": { "Squat": 166.7 },
   "weeklyVolumeChange": 12.5,
   "wilksScore": 312.4,
@@ -130,24 +130,24 @@ El publisher (`workouts_created_queue`) se registra por separado en `workout.mod
 }
 ```
 
-`ApplyAnalyticsResultUseCase` hace `$set` de este objeto completo sobre `Workout.analytics`, identificado por `workoutId`.
+`ApplyAnalyticsResultUseCase` does a `$set` of this whole object onto `Workout.analytics`, identified by `workoutId`.
 
-## Seguridad y resiliencia
+## Security and resilience
 
-- **`helmet`** en `main.ts` — agrega cabeceras de seguridad HTTP y elimina `X-Powered-By`.
-- **Rate limiting** (`@nestjs/throttler`) — 100 req/min por IP en todos los endpoints.
-- **CORS configurable** vía `CORS_ORIGIN` — ya no hardcodeado en el código.
+- **`helmet`** in `main.ts` — adds HTTP security headers and strips `X-Powered-By`.
+- **Rate limiting** (`@nestjs/throttler`) — 100 req/min per IP on all endpoints.
+- **Configurable CORS** via `CORS_ORIGIN` — no longer hardcoded.
 
 ## Cache (Redis)
 
-`ListExercisesUseCase` cachea el catálogo de ejercicios (`exercises:<group|all>`, TTL 1h) — es la ruta de mayor beneficio en este servicio: datos casi estáticos, leídos en cada carga del formulario de workout. `ExerciseSeeder` invalida la clave `exercises:all` tras sembrar el catálogo por primera vez.
+`ListExercisesUseCase` caches the exercise catalog (`exercises:<group|all>`, 1h TTL) — it's the highest-payoff cache in this service: near-static data, read on every load of the workout form. `ExerciseSeeder` invalidates the `exercises:all` key after seeding the catalog for the first time.
 
-`GET /workouts/:userId` **no** se cachea a propósito: se invalidaría en dos flujos distintos (`CreateWorkoutUseCase` y `ApplyAnalyticsResultUseCase`, que llega de forma asíncrona vía RabbitMQ), y el query a Mongo ya es rápido por estar indexado en `userId` — el costo de invalidación no se justifica frente al beneficio.
+`GET /workouts/:userId` is **not** cached on purpose: it would need invalidating from two separate flows (`CreateWorkoutUseCase` and `ApplyAnalyticsResultUseCase`, which arrives asynchronously via RabbitMQ), and the Mongo query is already fast since it's indexed on `userId` — the invalidation cost isn't worth the benefit.
 
-Redis es infraestructura **compartida** con `user-service` (mismo patrón que ya usan con RabbitMQ) — cada servicio prefija sus claves (`workout-service:exercises:...`) para no chocar entre sí. Nunca es la fuente de verdad: si se cae, todo sigue funcionando leyendo directo de Mongo.
+Redis is **shared** infrastructure with `user-service` (same pattern already used with RabbitMQ) — each service prefixes its keys (`workout-service:exercises:...`) so they don't collide. It's never the source of truth: if it goes down, everything keeps working by reading straight from Mongo.
 
-**Puerto:** `domain/ports/cache.port.ts` (`CacheStorePort`, token `CACHE_STORE`) — implementado por `infrastructure/cache/redis-cache.store.ts`.
+**Port:** `domain/ports/cache.port.ts` (`CacheStorePort`, token `CACHE_STORE`) — implemented by `infrastructure/cache/redis-cache.store.ts`.
 
-## Protocolo de wrapping RabbitMQ (crítico)
+## RabbitMQ wrapping protocol (critical)
 
-NestJS `ClientProxy.emit()` envuelve como `{"pattern": "...", "data": {...}}`. `analytics-worker` (Python) debe desenvolver al consumir y volver a envolver al publicar con el mismo formato — si no coincide el `pattern`, el `@EventPattern` de este servicio nunca dispara.
+NestJS `ClientProxy.emit()` wraps messages as `{"pattern": "...", "data": {...}}`. `analytics-worker` (Python) must unwrap on consume and re-wrap on publish with the same format — if the `pattern` doesn't match, this service's `@EventPattern` never fires.

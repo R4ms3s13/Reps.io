@@ -1,55 +1,55 @@
 # Reps.io — Frontend
 
-Angular 17 con **standalone components**, **signals** y **Angular Material**. Se comunica con `workout-service` (puerto 3000) y `user-service` (puerto 3001) exclusivamente vía rutas relativas — nginx (o `proxy.conf.json` en desarrollo) resuelve el enrutamiento, así que el código nunca hardcodea un puerto.
+Angular 17 with **standalone components**, **signals**, and **Angular Material**. It talks to `workout-service` (port 3000) and `user-service` (port 3001) exclusively via relative routes — nginx (or `proxy.conf.json` in development) resolves the routing, so the code never hardcodes a port.
 
-## Comandos
+## Commands
 
 ```bash
-npm start                              # dev server en http://localhost:4200 (usa proxy.conf.json)
+npm start                              # dev server at http://localhost:4200 (uses proxy.conf.json)
 ng build --configuration production
 ng test
 ng lint
 ng generate component path/to/name --standalone
-ng run frontend:storybook              # Storybook en http://localhost:6006 (preview aislado de componentes)
-ng run frontend:build-storybook        # build estático de Storybook (storybook-static/)
+ng run frontend:storybook              # Storybook at http://localhost:6006 (isolated component preview)
+ng run frontend:build-storybook        # static Storybook build (storybook-static/)
 ```
 
-## Enrutamiento sin hardcodear hosts
+## Routing without hardcoding hosts
 
-`proxy.conf.json` (dev) y el `nginx.conf` del contenedor (prod) hacen exactamente lo mismo:
+`proxy.conf.json` (dev) and the container's `nginx.conf` (prod) do exactly the same thing:
 
-| Ruta            | Destino                  |
+| Route            | Destination                  |
 |------------------|---------------------------|
 | `/auth`, `/users`| `user-service:3001`       |
 | `/workouts`, `/exercises` | `workout-service:3000` |
-| todo lo demás    | Angular SPA (`index.html`)|
+| everything else    | Angular SPA (`index.html`)|
 
-## Estilos: Angular Material
+## Styling: Angular Material
 
-Todo el sistema de diseño usa componentes de Angular Material (`mat-card`, `mat-form-field`, `mat-select`, `mat-button`, `mat-sidenav`, `mat-toolbar`, `mat-nav-list`, `mat-icon`) con una paleta de marca custom definida en `src/styles.scss` (`$repsio-blue` / `$repsio-orange`, generada a partir de las variables `--primary #2563eb` / `--accent #f97316`) en vez del indigo/pink por defecto de Material. Tipografía forzada a Inter vía `mat.define-typography-config()`.
+The whole design system uses Angular Material components (`mat-card`, `mat-form-field`, `mat-select`, `mat-button`, `mat-sidenav`, `mat-toolbar`, `mat-nav-list`, `mat-icon`) with a custom brand palette defined in `src/styles.scss` (`$repsio-blue` / `$repsio-orange`, generated from the `--primary #2563eb` / `--accent #f97316` variables) instead of Material's default indigo/pink. Typography is forced to Inter via `mat.define-typography-config()`.
 
-La única pieza de CSS verdaderamente custom es la burbuja de coaching tip en el dashboard (`.coaching-tip`, con forma de nube de diálogo) — Material no tiene un componente equivalente.
+The only truly custom piece of CSS is the coaching tip bubble on the dashboard (`.coaching-tip`, shaped like a speech cloud) — Material has no equivalent component.
 
-## Storybook — preview de componentes aislados
+## Storybook — isolated component preview
 
-Cada componente de `features/` tiene su `*.stories.ts` junto al componente (no en una carpeta separada), con las dependencias (`AuthService`, `WorkoutService`, `ExerciseService`, `Router`) mockeadas vía `moduleMetadata` — así se puede maquetar y probar la UI sin backend corriendo y sin loguearse cada vez.
+Every component in `features/` has its `*.stories.ts` next to the component (not in a separate folder), with its dependencies (`AuthService`, `WorkoutService`, `ExerciseService`, `Router`) mocked via `moduleMetadata` — so the UI can be mocked up and tested without the backend running and without logging in every time.
 
 ```bash
 ng run frontend:storybook   # http://localhost:6006
 ```
 
-**Notas de configuración:**
-- `compodoc: false` en `angular.json` (targets `storybook`/`build-storybook`) — la integración de docgen automático de Storybook con Angular usa `@compodoc/compodoc`, que en este proyecto choca con un problema de interoperabilidad ESM/CJS (`ERR_REQUIRE_ESM` en su dependencia `uuid`) para esta combinación de versiones de Node/npm. Los controles de Storybook siguen funcionando normal — solo se pierde la tabla de props autogenerada por reflexión de TypeScript; si hace falta documentar una prop, se declara manualmente vía `argTypes` en el story.
-- `.storybook/preview.ts` provee `provideAnimations()` globalmente — todos los componentes usan Angular Material, que depende de animaciones reales para ripples, overlays de `mat-select` y transiciones de diálogo.
-- Los stories que dependen de `HttpClient` indirectamente (a través de `AuthService`/`WorkoutService`/`ExerciseService`) nunca llaman al backend real — cada dependencia se reemplaza por un objeto plano vía `{ provide: Servicio, useValue: {...} }`, devolviendo observables (`of(...)`) con datos de ejemplo.
+**Configuration notes:**
+- `compodoc: false` in `angular.json` (`storybook`/`build-storybook` targets) — Storybook's automatic docgen integration for Angular uses `@compodoc/compodoc`, which in this project hits an ESM/CJS interop issue (`ERR_REQUIRE_ESM` in its `uuid` dependency) for this combination of Node/npm versions. Storybook controls still work normally — only the auto-generated props table from TypeScript reflection is lost; if a prop needs documenting, it's declared manually via `argTypes` in the story.
+- `.storybook/preview.ts` provides `provideAnimations()` globally — every component uses Angular Material, which relies on real animations for ripples, `mat-select` overlays, and dialog transitions.
+- Stories that indirectly depend on `HttpClient` (through `AuthService`/`WorkoutService`/`ExerciseService`) never call the real backend — each dependency is replaced by a plain object via `{ provide: Service, useValue: {...} }`, returning observables (`of(...)`) with sample data.
 
-## Autenticación
+## Authentication
 
-- `core/services/auth.service.ts` — `login()`, `register()`, `getProfile()`, `updateProfile()`, `logout()`. Persiste `accessToken` y el objeto `User` en `localStorage`, expuestos como signal `currentUser`.
-- `core/interceptors/auth.interceptor.ts` — adjunta `Authorization: Bearer <token>` a **todas** las peticiones HTTP salientes automáticamente.
-- `core/guards/auth.guard.ts` — protege todas las rutas excepto `/login`.
+- `core/services/auth.service.ts` — `login()`, `register()`, `getProfile()`, `updateProfile()`, `logout()`. Persists `accessToken` and the `User` object in `localStorage`, exposed as the `currentUser` signal.
+- `core/interceptors/auth.interceptor.ts` — automatically attaches `Authorization: Bearer <token>` to **all** outgoing HTTP requests.
+- `core/guards/auth.guard.ts` — protects every route except `/login`.
 
-## Estructura
+## Structure
 
 ```
 src/app/
@@ -59,41 +59,41 @@ src/app/
 │   │   ├── workout.model.ts     # Workout, WorkoutSet, WorkoutAnalytics, CreateWorkoutPayload
 │   │   └── exercise.model.ts    # Exercise, MUSCLE_GROUPS
 │   ├── services/
-│   │   ├── auth.service.ts      # Único punto de acceso a HttpClient para auth/perfil
-│   │   ├── workout.service.ts   # Único punto de acceso a HttpClient para workouts
-│   │   └── exercise.service.ts  # Único punto de acceso a HttpClient para ejercicios
+│   │   ├── auth.service.ts      # Single access point to HttpClient for auth/profile
+│   │   ├── workout.service.ts   # Single access point to HttpClient for workouts
+│   │   └── exercise.service.ts  # Single access point to HttpClient for exercises
 │   ├── guards/
 │   │   └── auth.guard.ts
 │   └── interceptors/
 │       └── auth.interceptor.ts
 ├── features/
-│   ├── auth/                    # Login + registro (toggle en un mismo formulario)
-│   ├── layout/                  # mat-sidenav + mat-toolbar — shell de toda la app autenticada
-│   ├── dashboard/                # Historial de workouts + panel de analytics + coaching tip
-│   ├── workout-form/             # Formulario reactivo para registrar sesión
-│   └── profile/                  # Formulario de perfil (nombre, sexo, edad, peso, altura, ejercicio favorito, país, gimnasio)
-└── app.routes.ts                 # Rutas lazy-loaded, todas menos /login detrás de authGuard
+│   ├── auth/                    # Login + registration (toggle in a single form)
+│   ├── layout/                  # mat-sidenav + mat-toolbar — shell for the whole authenticated app
+│   ├── dashboard/                # Workout history + analytics panel + coaching tip
+│   ├── workout-form/             # Reactive form to log a session
+│   └── profile/                  # Profile form (name, gender, age, weight, height, favorite exercise, country, gym)
+└── app.routes.ts                 # Lazy-loaded routes, all but /login behind authGuard
 ```
 
-## Rutas
+## Routes
 
-| Ruta          | Componente            | Auth | Descripción                                 |
+| Route          | Component            | Auth | Description                                 |
 |----------------|------------------------|------|-----------------------------------------------|
-| `/`            | —                      | —    | Redirige a `/login`                           |
-| `/login`       | `LoginComponent`       | —    | Login y registro                              |
-| `/dashboard`   | `DashboardComponent`   | JWT  | Historial + analytics + coaching tip          |
-| `/log`         | `WorkoutFormComponent` | JWT  | Registrar nueva sesión                        |
-| `/profile`     | `ProfileComponent`     | JWT  | Ver/editar perfil — accesible desde el avatar |
+| `/`            | —                      | —    | Redirects to `/login`                           |
+| `/login`       | `LoginComponent`       | —    | Login and registration                              |
+| `/dashboard`   | `DashboardComponent`   | JWT  | History + analytics + coaching tip          |
+| `/log`         | `WorkoutFormComponent` | JWT  | Log a new session                        |
+| `/profile`     | `ProfileComponent`     | JWT  | View/edit profile — accessible from the avatar |
 
-## Convenciones
+## Conventions
 
-- **Standalone components** únicamente — no hay `NgModule`.
-- Los componentes nunca inyectan `HttpClient` directamente; solo usan servicios de `core/services/`.
-- Estado local con `signal()` y `computed()`; sin `BehaviorSubject` para casos simples.
-- Rutas con `loadComponent` para code splitting automático.
-- Formularios reactivos (`ReactiveFormsModule`), con `FormArray` para la lista dinámica de ejercicios en `workout-form`.
+- **Standalone components** only — no `NgModule`.
+- Components never inject `HttpClient` directly; they only use services from `core/services/`.
+- Local state with `signal()` and `computed()`; no `BehaviorSubject` for simple cases.
+- Routes use `loadComponent` for automatic code splitting.
+- Reactive forms (`ReactiveFormsModule`), with `FormArray` for the dynamic exercise list in `workout-form`.
 
-## Modelo de datos
+## Data model
 
 ```typescript
 interface Workout {
