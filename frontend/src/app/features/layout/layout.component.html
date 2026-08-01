@@ -1,0 +1,58 @@
+<mat-sidenav-container class="shell">
+
+  <mat-sidenav #drawer mode="over" [opened]="isOpen()" (closed)="close()" class="drawer">
+    <div class="drawer__header">
+      <span class="drawer__brand">Reps.io</span>
+      <button mat-icon-button (click)="close()" aria-label="Cerrar menu">
+        <mat-icon>close</mat-icon>
+      </button>
+    </div>
+
+    <button class="drawer__user-info" routerLink="/profile" (click)="close()">
+      <div class="avatar avatar--lg">{{ (auth.currentUser()?.username ?? 'U')[0].toUpperCase() }}</div>
+      <div>
+        <p class="drawer__username">{{ auth.currentUser()?.displayName ?? auth.currentUser()?.username }}</p>
+        <p class="drawer__email">{{ auth.currentUser()?.email }}</p>
+      </div>
+    </button>
+
+    <mat-nav-list class="drawer__nav">
+      <a mat-list-item routerLink="/dashboard" routerLinkActive="active" (click)="close()">
+        <mat-icon matListItemIcon>dashboard</mat-icon>
+        <span matListItemTitle>Dashboard</span>
+      </a>
+      <a mat-list-item routerLink="/log" routerLinkActive="active" (click)="close()">
+        <mat-icon matListItemIcon>add_circle</mat-icon>
+        <span matListItemTitle>Log Workout</span>
+      </a>
+      <a mat-list-item routerLink="/profile" routerLinkActive="active" (click)="close()">
+        <mat-icon matListItemIcon>person</mat-icon>
+        <span matListItemTitle>Perfil</span>
+      </a>
+    </mat-nav-list>
+
+    <button mat-button class="drawer__logout" (click)="logout()">
+      <mat-icon>logout</mat-icon>
+      Cerrar sesión
+    </button>
+  </mat-sidenav>
+
+  <mat-sidenav-content>
+    <mat-toolbar color="primary" class="navbar">
+      <button mat-icon-button (click)="toggle()" aria-label="Menu">
+        <mat-icon>menu</mat-icon>
+      </button>
+
+      <span class="navbar__brand">Reps.io</span>
+
+      <button mat-icon-button class="avatar avatar--btn" routerLink="/profile" aria-label="Ver perfil">
+        {{ (auth.currentUser()?.username ?? 'U')[0].toUpperCase() }}
+      </button>
+    </mat-toolbar>
+
+    <main class="content">
+      <router-outlet />
+    </main>
+  </mat-sidenav-content>
+
+</mat-sidenav-container>

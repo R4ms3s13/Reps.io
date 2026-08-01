@@ -1,0 +1,31 @@
+# Environment — nunca subir credenciales
+.env
+.env.local
+.env.*.local
+
+# Node
+node_modules/
+dist/
+storybook-static/
+
+# Python
+__pycache__/
+*.pyc
+venv/
+.venv/
+
+# Logs
+*.log
+npm-debug.log*
+
+# IDEs
+.idea/
+.vscode/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+
+# OS
+.DS_Store
+Thumbs.db

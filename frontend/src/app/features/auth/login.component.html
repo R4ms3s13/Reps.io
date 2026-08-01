@@ -1,0 +1,56 @@
+<div class="auth-shell">
+  <div class="auth-card">
+
+    <div class="brand">
+      <span class="brand__logo">R</span>
+      <span class="brand__name">Reps.io</span>
+    </div>
+
+    <h2 class="auth-title">{{ isRegister ? 'Crear cuenta' : 'Bienvenido de vuelta' }}</h2>
+    <p class="auth-sub">{{ isRegister ? 'Empieza a rastrear tu progreso hoy.' : 'Inicia sesión para continuar.' }}</p>
+
+    <form [formGroup]="form" (ngSubmit)="submit()" class="auth-form">
+
+      @if (isRegister) {
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Nombre de usuario</mat-label>
+          <input matInput formControlName="username" placeholder="powerlifter99" autocomplete="username" />
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Nombre para mostrar (opcional)</mat-label>
+          <input matInput formControlName="displayName" placeholder="Tu nombre" />
+        </mat-form-field>
+      }
+
+      <mat-form-field appearance="outline" class="full-width">
+        <mat-label>Correo electrónico</mat-label>
+        <input matInput formControlName="email" type="email" placeholder="tu@email.com" autocomplete="email" />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="full-width">
+        <mat-label>Contraseña</mat-label>
+        <input matInput formControlName="password" type="password" placeholder="Mínimo 8 caracteres" autocomplete="current-password" />
+      </mat-form-field>
+
+      @if (inlineError()) {
+        <p class="error-msg">{{ inlineError() }}</p>
+      }
+
+      <button mat-flat-button color="primary" type="submit" class="full-width submit-btn" [disabled]="form.invalid || loading()">
+        @if (loading()) {
+          <mat-spinner diameter="20" class="btn-spinner" />
+        } @else {
+          {{ isRegister ? 'Crear cuenta' : 'Iniciar sesión' }}
+        }
+      </button>
+    </form>
+
+    <p class="auth-switch">
+      {{ isRegister ? '¿Ya tienes cuenta?' : '¿No tienes cuenta?' }}
+      <button mat-button type="button" color="primary" (click)="toggle()">
+        {{ isRegister ? 'Iniciar sesión' : 'Regístrate gratis' }}
+      </button>
+    </p>
+
+  </div>
+</div>

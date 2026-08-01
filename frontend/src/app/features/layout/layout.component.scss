@@ -1,0 +1,162 @@
+$drawer-w: 280px;
+$nav-h:    64px;
+
+.shell {
+  height: 100vh;
+}
+
+/* ── Navbar ─────────────────────────────────────────── */
+.navbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  height: $nav-h;
+  background: var(--nav-bg) !important;
+  color: var(--nav-text) !important;
+
+  &__brand {
+    font-size: 1.2rem;
+    font-weight: 800;
+    flex: 1;
+    letter-spacing: -.5px;
+    margin-left: .5rem;
+    color: var(--nav-text);
+  }
+
+  // Material's icon-button ink color doesn't inherit from the toolbar's
+  // `color` — it's driven by its own theme token, so force it explicitly.
+  ::ng-deep {
+    .mat-mdc-icon-button,
+    .mat-mdc-icon-button .mat-icon,
+    .mat-mdc-icon-button .mat-mdc-button-touch-target ~ * {
+      color: var(--nav-text) !important;
+    }
+
+    // Default hover/focus state-layer is near-black, which reads as a dark
+    // blob on this already-dark navbar — use a light overlay instead.
+    .mat-mdc-icon-button .mat-mdc-button-persistent-ripple::before {
+      background-color: #fff;
+    }
+  }
+}
+
+.dash-item{
+  color:#fff
+}
+
+/* ── Avatar ─────────────────────────────────────────── */
+.avatar {
+  width: 34px;
+  height: 34px;
+  background: var(--primary);
+  color: #fff;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: .875rem;
+
+  &--lg {
+    width: 48px;
+    height: 48px;
+    font-size: 1.2rem;
+    flex-shrink: 0;
+  }
+
+  &--btn {
+    padding: 0 !important;
+    line-height: 1 !important;
+
+    ::ng-deep .mat-mdc-button-touch-target { border-radius: 50%; }
+  }
+}
+
+/* ── Drawer ─────────────────────────────────────────── */
+.drawer {
+  width: $drawer-w;
+  background: var(--nav-bg);
+  color: var(--nav-text);
+  display: flex;
+  flex-direction: column;
+
+  &__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: .5rem 1.25rem;
+    border-bottom: 1px solid rgba(255,255,255,.08);
+    height: $nav-h;
+
+    button { color: var(--nav-text); }
+  }
+
+  &__brand { font-size: 1.2rem; font-weight: 800; }
+
+  &__user-info {
+    display: flex;
+    align-items: center;
+    gap: .875rem;
+    padding: 1.25rem;
+    border-bottom: 1px solid rgba(255,255,255,.08);
+    width: 100%;
+    background: none;
+    border: none;
+    cursor: pointer;
+    text-align: left;
+    color: inherit;
+    transition: background .15s;
+    &:hover { background: rgba(255,255,255,.07); }
+  }
+
+  &__username {
+    font-weight: 600;
+    font-size: .95rem;
+  }
+
+  &__email {
+    font-size: .75rem;
+    opacity: .6;
+    margin-top: .1rem;
+  }
+
+  &__nav {
+    flex: 1;
+    padding: .75rem 0;
+
+    ::ng-deep {
+      .mdc-list-item__primary-text,
+      .mat-mdc-list-item-title,
+      .mat-mdc-list-item-unscoped-content {
+        color: #fff !important;
+      }
+      .mat-mdc-list-item-icon,
+      .mat-icon {
+        color: rgba(255,255,255,.75) !important;
+      }
+      .active {
+        background: rgba(37,99,235,.35);
+        .mdc-list-item__primary-text, .mat-mdc-list-item-title { color: #fff !important; }
+      }
+      .mat-mdc-list-item-interactive::before { background-color: #fff; }
+    }
+  }
+
+  &__logout {
+    margin: .75rem 1rem 1.5rem;
+    color: rgba(255,255,255,.75) !important;
+    justify-content: flex-start;
+
+    mat-icon { margin-right: .5rem; }
+
+    ::ng-deep .mat-mdc-button-persistent-ripple::before { background-color: #fff; }
+  }
+
+  &__header button ::ng-deep .mat-mdc-button-persistent-ripple::before {
+    background-color: #fff;
+  }
+}
+
+/* ── Content ─────────────────────────────────────────── */
+.content {
+  min-height: calc(100vh - #{$nav-h});
+}

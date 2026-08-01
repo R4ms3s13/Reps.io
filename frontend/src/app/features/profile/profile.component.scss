@@ -1,0 +1,30 @@
+.form-header {
+  margin-bottom: 1.5rem;
+
+  h1        { font-size: 1.5rem; font-weight: 800; }
+  .form-date { font-size: .875rem; color: var(--text-muted); margin-top: .2rem; }
+}
+
+.loading-msg { color: var(--text-muted); }
+
+.profile-card { padding: 1.5rem; }
+
+.full-width { width: 100%; }
+
+.fields-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 1rem;
+
+  @media (max-width: 480px) { grid-template-columns: 1fr; }
+}
+
+.field { width: 100%; }
+
+.success-msg {
+  color: var(--success, #16a34a);
+  font-size: .875rem;
+  font-weight: 600;
+}
+
+.submit-btn { margin-top: 1.5rem; }

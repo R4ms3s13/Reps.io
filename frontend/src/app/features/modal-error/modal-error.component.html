@@ -1,0 +1,12 @@
+<div class="modal-error-content">
+  <div class="icon-circle">
+    <mat-icon>priority_high</mat-icon>
+  </div>
+
+  <h2 mat-dialog-title>Ups, algo salió mal</h2>
+  <mat-dialog-content class="error-description">{{ errorDescription() }}</mat-dialog-content>
+
+  <mat-dialog-actions class="btn-container">
+    <button mat-flat-button color="warn" mat-dialog-close class="modal-close-btn" (click)="closeModal()">Entendido</button>
+  </mat-dialog-actions>
+</div>

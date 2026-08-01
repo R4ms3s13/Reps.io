@@ -1,0 +1,118 @@
+
+// Custom Theming for Angular Material
+// For more information: https://material.angular.io/guide/theming
+@use '@angular/material' as mat;
+// Plus imports for other components in your app.
+
+// Include the common styles for Angular Material. We include this here so that you only
+// have to load a single css file for Angular Material in your app.
+// Be sure that you only ever include this mixin once!
+@include mat.core();
+
+// Reps.io brand palette (blue primary, orange accent) instead of the
+// Material defaults, generated from --primary #2563eb / --accent #f97316.
+$repsio-blue: (
+  50: #eaf1fe, 100: #cbdcfc, 200: #a9c6fa, 300: #86affa, 400: #6c9df9,
+  500: #528cf8, 600: #3f74e0, 700: #2563eb, 800: #1d4ed8, 900: #163ea6,
+  A100: #a9c6fa, A200: #6c9df9, A400: #2563eb, A700: #1d4ed8,
+  contrast: (
+    50: #0f172a, 100: #0f172a, 200: #0f172a, 300: #0f172a, 400: #fff,
+    500: #fff, 600: #fff, 700: #fff, 800: #fff, 900: #fff,
+    A100: #0f172a, A200: #fff, A400: #fff, A700: #fff,
+  )
+);
+$repsio-orange: (
+  50: #fff3e8, 100: #ffe1c2, 200: #ffcd98, 300: #ffb96d, 400: #ffaa4c,
+  500: #f97316, 600: #f36a13, 700: #ea5f10, 800: #e2550c, 900: #d34406,
+  A100: #ffe1c2, A200: #ffb96d, A400: #f97316, A700: #e2550c,
+  contrast: (
+    50: #0f172a, 100: #0f172a, 200: #0f172a, 300: #0f172a, 400: #0f172a,
+    500: #fff, 600: #fff, 700: #fff, 800: #fff, 900: #fff,
+    A100: #0f172a, A200: #0f172a, A400: #0f172a, A700: #fff,
+  )
+);
+
+$frontend-primary: mat.define-palette($repsio-blue);
+$frontend-accent: mat.define-palette($repsio-orange);
+
+// The warn palette is optional (defaults to red).
+$frontend-warn: mat.define-palette(mat.$red-palette);
+
+// Create the theme object. A theme consists of configurations for individual
+// theming systems such as "color" or "typography".
+$frontend-theme: mat.define-light-theme((
+  color: (
+    primary: $frontend-primary,
+    accent: $frontend-accent,
+    warn: $frontend-warn,
+  ),
+  typography: mat.define-typography-config(
+    $font-family: 'Inter, system-ui, -apple-system, sans-serif',
+  ),
+  density: 0
+));
+
+// Include theme styles for core and each component used in your app.
+// Alternatively, you can import and @include the theme mixins for each component
+// that you are using.
+@include mat.all-component-themes($frontend-theme);
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --primary:      #2563eb;
+  --primary-dark: #1d4ed8;
+  --accent:       #f97316;
+  --bg:           #f1f5f9;
+  --surface:      #ffffff;
+  --text:         #0f172a;
+  --text-muted:   #64748b;
+  --border:       #e2e8f0;
+  --nav-bg:       #0f172a;
+  --nav-text:     #f8fafc;
+  --danger:       #ef4444;
+  --success:      #22c55e;
+  --radius:       8px;
+  --shadow:       0 1px 3px rgba(0,0,0,.1), 0 1px 2px rgba(0,0,0,.06);
+  --shadow-lg:    0 10px 15px rgba(0,0,0,.1), 0 4px 6px rgba(0,0,0,.05);
+}
+
+body {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+  min-height: 100vh;
+}
+
+a { color: var(--primary); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+// .card is kept only for the dashboard's loading-skeleton placeholders —
+// every real button/input/card now uses Angular Material components.
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.25rem;
+  box-shadow: var(--shadow);
+}
+
+.badge {
+  display: inline-block;
+  padding: .2rem .6rem;
+  border-radius: 999px;
+  font-size: .75rem;
+  font-weight: 600;
+
+  &--warn    { background: #fef3c7; color: #92400e; }
+  &--danger  { background: #fee2e2; color: #991b1b; }
+  &--success { background: #dcfce7; color: #166534; }
+  &--info    { background: #dbeafe; color: #1e40af; }
+}
+
+.page { padding: 1.5rem; max-width: 860px; margin: 0 auto; }
+
+.error-msg { color: var(--danger); font-size: .875rem; margin-top: .5rem; }
+
+html, body { height: 100%; }

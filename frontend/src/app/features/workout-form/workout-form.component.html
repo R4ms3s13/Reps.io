@@ -1,0 +1,88 @@
+<div class="page">
+
+  <div class="form-header">
+    <div>
+      <h1>Registrar Entrenamiento</h1>
+      <p class="form-date">{{ today }}</p>
+    </div>
+  </div>
+
+  <form [formGroup]="form" (ngSubmit)="submit()">
+
+    <mat-card class="bw-card">
+      <mat-form-field appearance="outline" class="full-width">
+        <mat-label>Peso corporal (kg)</mat-label>
+        <input matInput type="number" formControlName="bodyWeight" placeholder="82.5" step="0.5" min="1" />
+      </mat-form-field>
+    </mat-card>
+
+    <div class="section-header">
+      <h2>Ejercicios</h2>
+      <button mat-stroked-button type="button" color="primary" (click)="addExercise()">
+        + Agregar
+      </button>
+    </div>
+
+    <div formArrayName="sets" class="exercise-list">
+      @for (set of setsArray.controls; track set; let i = $index) {
+        <mat-card class="exercise-card" [formGroupName]="i">
+
+          <div class="exercise-card__header">
+            <span class="exercise-num">Ejercicio {{ i + 1 }}</span>
+            <button mat-icon-button type="button"
+                    (click)="removeExercise(i)"
+                    [disabled]="setsArray.length === 1" aria-label="Quitar ejercicio">
+              <mat-icon>close</mat-icon>
+            </button>
+          </div>
+
+          <div class="selector-row">
+            <mat-form-field appearance="outline" class="field">
+              <mat-label>Grupo muscular</mat-label>
+              <mat-select [value]="rowGroups()[i]" (selectionChange)="setRowGroup(i, $event.value)">
+                @for (g of MUSCLE_GROUPS; track g.key) {
+                  <mat-option [value]="g.key">{{ g.label }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" class="field">
+              <mat-label>{{ rowGroups()[i] ? 'Ejercicio' : 'Elige grupo primero' }}</mat-label>
+              <mat-select formControlName="exercise" [disabled]="!rowGroups()[i]">
+                @for (e of exercisesForRow(i); track e._id) {
+                  <mat-option [value]="e.name">{{ e.name }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+          </div>
+
+          <div class="metrics-row">
+            <mat-form-field appearance="outline" class="field">
+              <mat-label>Series</mat-label>
+              <input matInput type="number" formControlName="sets" placeholder="4" min="1" />
+            </mat-form-field>
+            <mat-form-field appearance="outline" class="field">
+              <mat-label>Reps</mat-label>
+              <input matInput type="number" formControlName="reps" placeholder="8" min="1" />
+            </mat-form-field>
+            <mat-form-field appearance="outline" class="field">
+              <mat-label>Peso (kg)</mat-label>
+              <input matInput type="number" formControlName="weight" placeholder="100" min="0" step="2.5" />
+            </mat-form-field>
+          </div>
+
+        </mat-card>
+      }
+    </div>
+
+    @if (error()) {
+      <p class="error-msg">{{ error() }}</p>
+    }
+
+    <button mat-flat-button color="primary" type="submit" class="full-width submit-btn"
+            [disabled]="form.invalid || submitting()">
+      {{ submitting() ? 'Guardando…' : 'Guardar Entrenamiento' }}
+    </button>
+
+  </form>
+</div>

@@ -1,0 +1,9 @@
+# Git ignore para Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.DS_Store
+venv/
+data/analytics.db
+.env

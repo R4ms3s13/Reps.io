@@ -1,0 +1,162 @@
+<div class="page">
+
+  <!-- Hero -->
+  <div class="hero">
+    <div>
+      <h1 class="hero__title">Hola, {{ userName() }}</h1>
+      <p class="text-muted">Tu historial de entrenamiento</p>
+    </div>
+    <a mat-flat-button color="primary" routerLink="/log">+ Registrar</a>
+  </div>
+
+  <!-- Stats row -->
+  @if (!loading() && !error() && workouts().length > 0) {
+    <div class="stats-row">
+      <mat-card class="stat-card">
+        <span class="stat-card__value">{{ totalWorkouts() }}</span>
+        <span class="stat-card__label">Sesiones</span>
+      </mat-card>
+      <mat-card class="stat-card">
+        <span class="stat-card__value">{{ lastSession() }}</span>
+        <span class="stat-card__label">Última sesión</span>
+      </mat-card>
+      @if (bestOrm()) {
+        <mat-card class="stat-card">
+          <span class="stat-card__value">{{ bestOrm()!.value | number:'1.0-0' }} kg</span>
+          <span class="stat-card__label">Mejor 1RM · {{ bestOrm()!.exercise }}</span>
+        </mat-card>
+      }
+    </div>
+  }
+
+  <!-- States -->
+  @if (loading()) {
+    <div class="skeleton-list">
+      <div class="skeleton card"></div>
+      <div class="skeleton card"></div>
+      <div class="skeleton card"></div>
+    </div>
+  } @else if (error()) {
+    <p class="error-msg">{{ error() }}</p>
+  } @else if (workouts().length === 0) {
+    <mat-card class="empty-state">
+      <span class="empty-state__icon">🏋️</span>
+      <h2>Sin entrenamientos aún</h2>
+      <p class="text-muted">Registra tu primera sesión para ver tus estadísticas</p>
+      <a mat-flat-button color="primary" routerLink="/log">Registrar primer entrenamiento</a>
+    </mat-card>
+  } @else {
+    <h2 class="section-title">Historial</h2>
+    <div class="workout-list">
+      @for (w of workouts(); track w._id) {
+        <mat-card class="workout-card">
+
+          <!-- Card header -->
+          <div class="workout-card__header">
+            <div class="workout-card__meta">
+              <span class="workout-card__date">{{ formatDate(w.date) }}</span>
+              <span class="workout-card__bw text-muted">{{ w.bodyWeight }} kg corporal</span>
+            </div>
+            <div class="workout-card__badges">
+              @if (w.analytics?.injuryRiskFlag) {
+                <span class="badge badge--danger">⚠ Volumen alto</span>
+              }
+              @if (w.analytics?.wilksScore) {
+                <span class="badge badge--info">Wilks {{ w.analytics!.wilksScore | number:'1.0-0' }}</span>
+              }
+            </div>
+          </div>
+
+          <!-- Exercise table -->
+          <table class="exercise-table">
+            <thead>
+              <tr>
+                <th>Ejercicio</th>
+                <th class="center">Series</th>
+                <th class="center">Reps</th>
+                <th class="center">Peso</th>
+                <th class="center">1RM est.</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (s of w.workout; track s.exercise) {
+                <tr>
+                  <td class="exercise-name">
+                    {{ s.exercise }}
+                    @if (w.analytics?.plateauDetected?.[s.exercise]) {
+                      <span class="plateau-tag">plateau</span>
+                    }
+                  </td>
+                  <td class="center">{{ s.sets }}</td>
+                  <td class="center">{{ s.reps }}</td>
+                  <td class="center">{{ s.weight }} kg</td>
+                  <td class="center orm">
+                    @if (w.analytics?.estimatedOneRepMax?.[s.exercise]) {
+                      {{ w.analytics!.estimatedOneRepMax[s.exercise] | number:'1.0-0' }} kg
+                    } @else { — }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+
+          @if (w.analytics) {
+            <div class="analytics-panel">
+
+              <!-- KPIs -->
+              <div class="kpi-row">
+                <div class="kpi">
+                  <span class="kpi__label">Volumen semanal</span>
+                  <span class="kpi__value"
+                        [class.up]="w.analytics.weeklyVolumeChange > 0"
+                        [class.down]="w.analytics.weeklyVolumeChange < 0">
+                    {{ w.analytics.weeklyVolumeChange > 0 ? '▲' : '▼' }}
+                    {{ w.analytics.weeklyVolumeChange | number:'1.0-1' }}%
+                  </span>
+                </div>
+                @if (w.analytics.pushPullRatio) {
+                  <div class="kpi">
+                    <span class="kpi__label">Push / Pull</span>
+                    <span class="kpi__value">{{ w.analytics.pushPullRatio | number:'1.1-1' }}</span>
+                  </div>
+                }
+              </div>
+
+              <!-- Milestones -->
+              @if (w.analytics.achievedMilestones.length) {
+                <div class="milestones">
+                  @for (m of w.analytics.achievedMilestones; track m) {
+                    <span class="badge badge--success">🏆 {{ m }}</span>
+                  }
+                </div>
+              }
+
+              <!-- Progression recommendations -->
+              @if (hasKeys(w.analytics.progressionRecommendations)) {
+                <div class="recommendations">
+                  <p class="recommendations__title">Próxima sesión</p>
+                  @for (entry of w.analytics.progressionRecommendations | keyvalue; track entry.key) {
+                    <div class="rec-item">
+                      <span class="rec-exercise">{{ entry.key }}</span>
+                      <span class="rec-text">{{ entry.value }}</span>
+                    </div>
+                  }
+                </div>
+              }
+
+              <!-- Coaching tip -->
+              @if (w.analytics.coachingTip) {
+                <blockquote class="coaching-tip">
+                  💬 {{ w.analytics.coachingTip }}
+                </blockquote>
+              }
+
+            </div>
+          }
+
+        </mat-card>
+      }
+    </div>
+  }
+
+</div>

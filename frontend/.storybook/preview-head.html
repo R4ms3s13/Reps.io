@@ -1,0 +1,8 @@
+<!--
+  Storybook renders its preview in its own iframe/HTML, not `src/index.html`,
+  so the app's font <link> tags (Material Icons, Roboto) never get inherited
+  automatically. Without this, `<mat-icon>` ligatures render as raw clipped
+  text (e.g. "priority_high" showing as "pr") instead of the icon glyph.
+-->
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
